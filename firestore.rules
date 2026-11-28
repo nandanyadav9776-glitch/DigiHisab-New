@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidShopProfile(data, userId) {
+      return data.userId == userId &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
+        data.address is string && data.address.size() <= 300 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        (!('receiptHeader' in data) || (data.receiptHeader is string && data.receiptHeader.size() <= 200)) &&
+        (!('receiptFooter' in data) || (data.receiptFooter is string && data.receiptFooter.size() <= 200)) &&
+        data.defaultReceiptLayout in ['STANDARD', 'DETAILED'] &&
+        data.language in ['hi', 'en'] &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 5 &&
+        data.nextReceiptSeq is int && data.nextReceiptSeq >= 1 &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.address is string && data.address.size() <= 300 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        data.openingBalancePaise is int &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceItem(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.defaultPricePaise is int && data.defaultPricePaise >= 0 &&
+        (!('unit' in data) || (data.unit is string && data.unit.size() <= 30)) &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReceipt(data, userId) {
+      return data.userId == userId &&
+        data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 40 &&
+        data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+        (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128)) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 20)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.subtotalPaise is int && data.subtotalPaise >= 0 &&
+        data.discountPaise is int && data.discountPaise >= 0 &&
+        data.grandTotalPaise is int && data.grandTotalPaise >= 0 &&
+        data.paidPaise is int && data.paidPaise >= 0 &&
+        data.duePaise is int && data.duePaise >= 0 &&
+        data.paymentMethod in ['CASH', 'UPI', 'BANK', 'NONE'] &&
+        data.paymentStatus in ['PAID', 'PARTIAL', 'UNPAID'] &&
+        data.layoutType in ['STANDARD', 'DETAILED'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+        data.type in ['INCOME', 'EXPENSE', 'RECEIPT_PAYMENT', 'CUSTOMER_PAYMENT', 'SUPPLIER_PAYMENT', 'ACCOUNT_TRANSFER'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.amountPaise is int && data.amountPaise > 0 &&
+        data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+        data.paymentMethod in ['CASH', 'UPI', 'BANK'] &&
+        (!('toPaymentMethod' in data) || data.toPaymentMethod in ['CASH', 'UPI', 'BANK']) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+        (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128)) &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 100)) &&
+        (!('receiptId' in data) || (data.receiptId is string && data.receiptId.size() <= 128)) &&
+        (!('udharId' in data) || (data.udharId is string && data.udharId.size() <= 128)) &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUdharEntry(data, userId) {
+      return data.userId == userId &&
+        data.direction in ['RECEIVABLE', 'PAYABLE'] &&
+        (!('partyId' in data) || (data.partyId is string && data.partyId.size() <= 128)) &&
+        data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 100 &&
+        (!('partyPhone' in data) || (data.partyPhone is string && data.partyPhone.size() <= 20)) &&
+        data.totalAmountPaise is int && data.totalAmountPaise > 0 &&
+        data.paidAmountPaise is int && data.paidAmountPaise >= 0 &&
+        data.remainingPaise is int && data.remainingPaise >= 0 &&
+        (!('dueDateEpochMs' in data) || (data.dueDateEpochMs is int && data.dueDateEpochMs >= 0)) &&
+        (!('receiptId' in data) || (data.receiptId is string && data.receiptId.size() <= 128)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+        data.status in ['OPEN', 'PARTIAL', 'SETTLED'] &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUdharPayment(data, userId) {
+      return data.userId == userId &&
+        data.udharId is string && data.udharId.size() >= 1 && data.udharId.size() <= 128 &&
+        data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 100 &&
+        data.amountPaise is int && data.amountPaise > 0 &&
+        data.paymentMethod in ['CASH', 'UPI', 'BANK'] &&
+        data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.transactionId is string && data.transactionId.size() >= 1 && data.transactionId.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/shopProfiles/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(profileId) &&
+        incoming().keys().hasAll(['userId', 'shopName', 'address', 'phone', 'defaultReceiptLayout', 'language', 'currencySymbol', 'nextReceiptSeq', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'shopName', 'address', 'phone', 'receiptHeader', 'receiptFooter', 'defaultReceiptLayout', 'language', 'currencySymbol', 'nextReceiptSeq', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidShopProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(profileId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'shopName', 'address', 'phone', 'receiptHeader', 'receiptFooter', 'defaultReceiptLayout', 'language', 'currencySymbol', 'nextReceiptSeq', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidShopProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'address', 'phone', 'receiptHeader', 'receiptFooter', 'defaultReceiptLayout', 'language', 'currencySymbol', 'nextReceiptSeq', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/customers/{customerId} {
+      allow get: if isOwner(userId) && isValidId(customerId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(customerId) &&
+        incoming().keys().hasAll(['userId', 'name', 'phone', 'address', 'openingBalancePaise', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'phone', 'address', 'notes', 'openingBalancePaise', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidCustomer(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(customerId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'name', 'phone', 'address', 'notes', 'openingBalancePaise', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidCustomer(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'address', 'notes', 'openingBalancePaise', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(customerId);
+    }
+
+    match /users/{userId}/services/{serviceId} {
+      allow get: if isOwner(userId) && isValidId(serviceId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(serviceId) &&
+        incoming().keys().hasAll(['userId', 'name', 'category', 'defaultPricePaise', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'category', 'defaultPricePaise', 'unit', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidServiceItem(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(serviceId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'name', 'category', 'defaultPricePaise', 'unit', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidServiceItem(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'defaultPricePaise', 'unit', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(serviceId);
+    }
+
+    match /users/{userId}/receipts/{receiptId} {
+      allow get: if isOwner(userId) && isValidId(receiptId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(receiptId) &&
+        incoming().keys().hasAll(['userId', 'receiptNumber', 'dateEpochMs', 'customerName', 'items', 'subtotalPaise', 'discountPaise', 'grandTotalPaise', 'paidPaise', 'duePaise', 'paymentMethod', 'paymentStatus', 'layoutType', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'receiptNumber', 'dateEpochMs', 'customerId', 'customerName', 'customerPhone', 'items', 'subtotalPaise', 'discountPaise', 'grandTotalPaise', 'paidPaise', 'duePaise', 'paymentMethod', 'paymentStatus', 'layoutType', 'notes', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidReceipt(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(receiptId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'receiptNumber', 'dateEpochMs', 'customerId', 'customerName', 'customerPhone', 'items', 'subtotalPaise', 'discountPaise', 'grandTotalPaise', 'paidPaise', 'duePaise', 'paymentMethod', 'paymentStatus', 'layoutType', 'notes', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidReceipt(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['receiptNumber', 'dateEpochMs', 'customerId', 'customerName', 'customerPhone', 'items', 'subtotalPaise', 'discountPaise', 'grandTotalPaise', 'paidPaise', 'duePaise', 'paymentMethod', 'paymentStatus', 'layoutType', 'notes', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(receiptId);
+    }
+
+    match /users/{userId}/transactions/{txId} {
+      allow get: if isOwner(userId) && isValidId(txId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(txId) &&
+        incoming().keys().hasAll(['userId', 'type', 'category', 'amountPaise', 'dateEpochMs', 'paymentMethod', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'type', 'category', 'amountPaise', 'dateEpochMs', 'paymentMethod', 'toPaymentMethod', 'description', 'customerId', 'customerName', 'receiptId', 'udharId', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidTransaction(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(txId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'type', 'category', 'amountPaise', 'dateEpochMs', 'paymentMethod', 'toPaymentMethod', 'description', 'customerId', 'customerName', 'receiptId', 'udharId', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidTransaction(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['type', 'category', 'amountPaise', 'dateEpochMs', 'paymentMethod', 'toPaymentMethod', 'description', 'customerId', 'customerName', 'receiptId', 'udharId', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(txId);
+    }
+
+    match /users/{userId}/udharEntries/{udharId} {
+      allow get: if isOwner(userId) && isValidId(udharId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(udharId) &&
+        incoming().keys().hasAll(['userId', 'direction', 'partyName', 'totalAmountPaise', 'paidAmountPaise', 'remainingPaise', 'status', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'direction', 'partyId', 'partyName', 'partyPhone', 'totalAmountPaise', 'paidAmountPaise', 'remainingPaise', 'dueDateEpochMs', 'receiptId', 'description', 'status', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidUdharEntry(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(udharId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'direction', 'partyId', 'partyName', 'partyPhone', 'totalAmountPaise', 'paidAmountPaise', 'remainingPaise', 'dueDateEpochMs', 'receiptId', 'description', 'status', 'updatedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidUdharEntry(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['direction', 'partyId', 'partyName', 'partyPhone', 'totalAmountPaise', 'paidAmountPaise', 'remainingPaise', 'dueDateEpochMs', 'receiptId', 'description', 'status', 'updatedAtMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(udharId);
+    }
+
+    match /users/{userId}/udharPayments/{paymentId} {
+      allow get: if isOwner(userId) && isValidId(paymentId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(paymentId) &&
+        incoming().keys().hasAll(['userId', 'udharId', 'partyName', 'amountPaise', 'paymentMethod', 'dateEpochMs', 'transactionId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'udharId', 'partyName', 'amountPaise', 'paymentMethod', 'dateEpochMs', 'note', 'transactionId', 'createdAt', 'updatedAt']) &&
+        isValidUdharPayment(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(paymentId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keys().hasOnly(['userId', 'udharId', 'partyName', 'amountPaise', 'paymentMethod', 'dateEpochMs', 'note', 'transactionId', 'createdAt', 'updatedAt']) &&
+        isValidUdharPayment(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['udharId', 'partyName', 'amountPaise', 'paymentMethod', 'dateEpochMs', 'note', 'transactionId', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(paymentId);
+    }
+  }
+}

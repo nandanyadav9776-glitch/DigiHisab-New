@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop profile, receipt customization, and app settings for DigiHisab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "shopName": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "receiptHeader": { "type": "string" },
+        "receiptFooter": { "type": "string" },
+        "defaultReceiptLayout": { "type": "string", "enum": ["STANDARD", "DETAILED"] },
+        "language": { "type": "string", "enum": ["hi", "en"] },
+        "currencySymbol": { "type": "string" },
+        "nextReceiptSeq": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "shopName", "address", "phone", "defaultReceiptLayout", "language", "currencySymbol", "nextReceiptSeq", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer profile stored per shop owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "notes": { "type": "string" },
+        "openingBalancePaise": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "address", "openingBalancePaise", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Shop service catalog item and default rate in paise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "defaultPricePaise": { "type": "integer" },
+        "unit": { "type": "string" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "defaultPricePaise", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "Receipt": {
+      "title": "Receipt",
+      "description": "Shop invoice/receipt with line items and payment summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "dateEpochMs": { "type": "integer" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "items": { "type": "array", "description": "Bounded list of service line item maps." },
+        "subtotalPaise": { "type": "integer" },
+        "discountPaise": { "type": "integer" },
+        "grandTotalPaise": { "type": "integer" },
+        "paidPaise": { "type": "integer" },
+        "duePaise": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "BANK", "NONE"] },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "UNPAID"] },
+        "layoutType": { "type": "string", "enum": ["STANDARD", "DETAILED"] },
+        "notes": { "type": "string" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "receiptNumber", "dateEpochMs", "customerName", "items", "subtotalPaise", "discountPaise", "grandTotalPaise", "paidPaise", "duePaise", "paymentMethod", "paymentStatus", "layoutType", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Financial transaction entry in integer paise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["INCOME", "EXPENSE", "RECEIPT_PAYMENT", "CUSTOMER_PAYMENT", "SUPPLIER_PAYMENT", "ACCOUNT_TRANSFER"] },
+        "category": { "type": "string" },
+        "amountPaise": { "type": "integer" },
+        "dateEpochMs": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "BANK"] },
+        "toPaymentMethod": { "type": "string", "enum": ["CASH", "UPI", "BANK"] },
+        "description": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "receiptId": { "type": "string" },
+        "udharId": { "type": "string" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "category", "amountPaise", "dateEpochMs", "paymentMethod", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "UdharEntry": {
+      "title": "UdharEntry",
+      "description": "Credit/Udhar entry for receivables (lena hai) or payables (dena hai).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["RECEIVABLE", "PAYABLE"] },
+        "partyId": { "type": "string" },
+        "partyName": { "type": "string" },
+        "partyPhone": { "type": "string" },
+        "totalAmountPaise": { "type": "integer" },
+        "paidAmountPaise": { "type": "integer" },
+        "remainingPaise": { "type": "integer" },
+        "dueDateEpochMs": { "type": "integer" },
+        "receiptId": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "PARTIAL", "SETTLED"] },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "direction", "partyName", "totalAmountPaise", "paidAmountPaise", "remainingPaise", "status", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "UdharPayment": {
+      "title": "UdharPayment",
+      "description": "Settlement payment recorded against an UdharEntry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "udharId": { "type": "string" },
+        "partyName": { "type": "string" },
+        "amountPaise": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "BANK"] },
+        "dateEpochMs": { "type": "integer" },
+        "note": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "udharId", "partyName", "amountPaise", "paymentMethod", "dateEpochMs", "transactionId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shopProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Owner-scoped shop profile and settings."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Owner-scoped customer directory."
+    },
+    "/users/{userId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Owner-scoped service catalog."
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/Receipt" },
+      "description": "Owner-scoped shop receipts."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Owner-scoped financial transactions."
+    },
+    "/users/{userId}/udharEntries/{udharId}": {
+      "schema": { "$ref": "#/entities/UdharEntry" },
+      "description": "Owner-scoped receivable and payable khata entries."
+    },
+    "/users/{userId}/udharPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/UdharPayment" },
+      "description": "Owner-scoped udhar settlement payments."
+    }
+  }
+}

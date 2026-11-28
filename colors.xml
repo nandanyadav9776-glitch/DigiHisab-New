@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_bg">#FF09090F</color>
+    <color name="charcoal_card">#FF141320</color>
+    <color name="purple_primary">#FF8B5CF6</color>
+    <color name="violet_accent">#FFA855F7</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "DigiHisab",
+  "description": "Shop accounting, digital khata, GST-free professional receipt generator, income & expense tracking, and cloud backup for Indian shops.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
