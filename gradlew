@@ -1,15 +1,16 @@
 #!/usr/bin/env sh
-# Gradle bootstrap script for DigiHisab. Uses the distribution URL from
-# gradle/wrapper/gradle-wrapper.properties; the wrapper JAR is not required.
+# Gradle bootstrap script for DigiHisab.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROPS="$ROOT/gradle/wrapper/gradle-wrapper.properties"
 [ -f "$PROPS" ] || { echo "Missing $PROPS" >&2; exit 1; }
-URL=$(sed -n 's/^distributionUrl=//p' "$PROPS" | sed 's/\\:/:/g' | head -n 1)
+URL=$(sed -n 's/^distributionUrl=//p' "$PROPS" | sed 's/\\\\:/:/g' | head -n 1)
 [ -n "$URL" ] || { echo "distributionUrl not found in $PROPS" >&2; exit 1; }
 DIST=$(basename "$URL" .zip)
+# Gradle archives named gradle-X-bin.zip extract into gradle-X/, not gradle-X-bin/.
+DIST_DIR=${DIST%-bin}
 CACHE_ROOT="${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/dists/digihisab-bootstrap/$DIST"
-GRADLE="$CACHE_ROOT/$DIST/bin/gradle"
+GRADLE="$CACHE_ROOT/$DIST_DIR/bin/gradle"
 if [ ! -x "$GRADLE" ]; then
   mkdir -p "$CACHE_ROOT"
   ZIP="$CACHE_ROOT/$DIST.zip"
