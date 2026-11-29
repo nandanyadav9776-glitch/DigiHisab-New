@@ -32,14 +32,6 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Print APK signing fingerprints
-        shell: bash
-        run: |
-          echo "Application ID:"
-          grep -E 'applicationId' app/build.gradle.kts | head -1
-          echo "Debug signing certificate SHA-1 / SHA-256:"
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E 'SHA1:|SHA256:'
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -47,3 +39,10 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Print APK signing fingerprints
+        continue-on-error: true
+        shell: bash
+        run: |
+          ./gradlew --no-daemon :app:signingReport | tee signing-report.txt
+          awk '/Variant: debug/{p=1} p && /SHA1:|SHA-256:/{print} p && /Variant:/{if (++n > 1) exit}' signing-report.txt
